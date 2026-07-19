@@ -168,6 +168,44 @@ class TushareClient:
             df = df.sort_values("ts_code").reset_index(drop=True)
         return df
 
+    # ---- 指数每日指标 ----
+
+    def get_index_dailybasic(self,
+                             ts_code: str = None,
+                             trade_date: str = None,
+                             start_date: str = None,
+                             end_date: str = None) -> pd.DataFrame:
+        """
+        下载指数每日指标（含换手率、PE、PB等）
+
+        接口文档：https://tushare.pro/document/2?doc_id=273
+
+        参数:
+            ts_code:    指数代码，如 '000300.SH'
+            trade_date: 交易日期 YYYYMMDD
+            start_date: 起始日期 YYYYMMDD
+            end_date:   结束日期 YYYYMMDD
+
+        返回:
+            DataFrame，字段：ts_code, trade_date, total_mv, float_mv,
+            total_share, float_share, free_share, turnover_rate,
+            turnover_rate_f, pe, pe_ttm, pb
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if trade_date:
+            kwargs["trade_date"] = trade_date
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+
+        df = self._pro.index_dailybasic(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
+        return df
+
     # ---- ETF基准指数列表 ----
 
     def get_etf_index(self,

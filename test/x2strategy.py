@@ -145,4 +145,6 @@ def run():
 
 
 if __name__ == "__main__":
-    test_workflow_simple(r"D:/code/invest/test/基于阻力支撑相对强度（RSRS）的市场择时.pdf")
+    test_workflow_simple(
+        r"D:/code/invest/data/基于阻力支撑相对强度（RSRS）的市场择时.pdf",
+        [r"D:/code/invest/data/指数日行情.csv"])

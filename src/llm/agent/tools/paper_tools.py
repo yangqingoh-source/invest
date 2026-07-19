@@ -23,6 +23,13 @@ from paper2spec.render import content_to_markdown, spec_to_markdown
 logger = logging.getLogger(__name__)
 
 
+# 支持的文档格式扩展名
+_SUPPORTED_DOC_EXTENSIONS = {".pdf", ".md", ".markdown", ".docx", ".txt"}
+
+# 明确不是文档的数据文件扩展名（用于给出更友好的错误提示）
+_DATA_FILE_EXTENSIONS = {".csv", ".xlsx", ".xls", ".json", ".parquet", ".feather", ".h5", ".hdf5"}
+
+
 def parse_pdf_to_content(pdf_path: str) -> str:
     """
     解析PDF论文，提取结构化内容。
@@ -36,6 +43,15 @@ def parse_pdf_to_content(pdf_path: str) -> str:
     """
     if not os.path.isfile(pdf_path):
         return json.dumps({"error": f"文件不存在: {pdf_path}"}, ensure_ascii=False)
+
+    ext = os.path.splitext(pdf_path)[1].lower()
+    if ext in _DATA_FILE_EXTENSIONS:
+        fname = os.path.basename(pdf_path)
+        return json.dumps({
+            "error": f"不支持解析数据文件: {fname}。{ext} 是数据文件格式，"
+                     f"不是研报/论文文档。该文件应放在数据目录中供回测使用，"
+                     f"不需要调用 parse_pdf_to_content 解析。"
+        }, ensure_ascii=False)
 
     try:
         content: PaperContent = parse_document(pdf_path)

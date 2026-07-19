@@ -296,12 +296,16 @@ def run_x2strategy(input_path: str, data_files: list[str] = None, *, interactive
     else:
         logger.debug("PDF 已在输入目录中，跳过复制: {}", dest)
 
-    # 复制数据文件到输入目录
+    # 复制数据文件到输出目录的 data/ 子目录
+    # 注意：数据文件不要放到输入目录，因为输入目录会被 Agent 扫描解析论文，
+    # CSV/Excel 等数据文件无法被解析，会导致报错。
+    paper_data_dir = os.path.join(paper_output_dir, "data")
     if data_files:
+        os.makedirs(paper_data_dir, exist_ok=True)
         logger.info("开始复制数据文件，共 {} 个", len(data_files))
         for f in data_files:
             if os.path.isfile(f):
-                target = os.path.join(paper_input_dir, os.path.basename(f))
+                target = os.path.join(paper_data_dir, os.path.basename(f))
                 shutil.copy2(f, target)
                 logger.info("数据文件已复制: {} -> {}", f, target)
             else:
@@ -316,6 +320,7 @@ def run_x2strategy(input_path: str, data_files: list[str] = None, *, interactive
 论文路径: {input_path}
 输入目录: {paper_input_dir}/
 输出目录: {paper_output_dir}/
+数据目录（回测数据文件所在）: {paper_data_dir}/
 
 第一步: 委托 Paper2Spec agent 解析PDF并提取策略，产出物放到输出目录
 第二步: 委托 Spec2Code agent 生成代码并回测

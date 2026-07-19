@@ -352,7 +352,17 @@ _CODE_GEN_PROMPT_TEMPLATE = """你是 Backtrader 量化策略代码生成专家�
 - 仅实现审查通过的目标策略，跳过 theoretical_only/evaluation_only 指标
 - allocation 类型策略：不要自行归一化权重
 - 使用向量化的 pandas/numpy 操作，避免逐元素循环
-- 完成后调用 save_code_to_file 保存代码"""
+- 完成后调用 save_code_to_file 保存代码
+
+### Windows GBK 兼容约束（必须严格遵守）
+以下约束用于确保代码在 Windows 中文环境下通过 subprocess 调用时不会出现编码错误：
+1. **print 输出禁止使用 emoji 和特殊 Unicode 字符**（如 📊📈¥⚠️✅❌📂🚀📄💾）
+   - 用纯 ASCII 或英文替代，例如用 "[OK]" 替代 "✅"，用 "[WARN]" 替代 "⚠️"
+2. **CSV 数据加载时，日期列必须显式按格式解析**：
+   - 如果 trade_date 是整数（如 20050104），必须用 `pd.to_datetime(col.astype(str), format='%Y%m%d')` 解析
+   - 如果 trade_date 是字符串，必须用 `pd.to_datetime(col)` 解析
+   - 不要依赖 `index_col=0` 或 `parse_dates=True` 的默认行为，应显式指定列名和格式
+3. **OLS 回归等数学计算优先使用 `numpy.linalg.lstsq`**，不要用 `bt.indicators.SumN` 拼近似公式"""
 
 code_gen_agent = Agent(
     name="代码生成Agent",
@@ -854,7 +864,17 @@ CODE_GEN_VERIFY_PROMPT = """你是 Backtrader 量化策略代码生成与验证�
 - 仅实现审查通过的目标策略
 - allocation 类型不要自行归一化权重
 - 使用向量化 pandas/numpy，避免逐元素循环
-- 验证不通过最多修复一轮，仍失败则报告用户"""
+- 验证不通过最多修复一轮，仍失败则报告用户
+
+## Windows GBK 兼容约束（必须严格遵守）
+以下约束用于确保代码在 Windows 中文环境下通过 subprocess 调用时不会出现编码错误：
+1. **print 输出禁止使用 emoji 和特殊 Unicode 字符**（如 📊📈¥⚠️✅❌📂🚀📄💾）
+   - 用纯 ASCII 或英文替代，例如用 "[OK]" 替代 "✅"，用 "[WARN]" 替代 "⚠️"
+2. **CSV 数据加载时，日期列必须显式按格式解析**：
+   - 如果 trade_date 是整数（如 20050104），必须用 `pd.to_datetime(col.astype(str), format='%Y%m%d')` 解析
+   - 如果 trade_date 是字符串，必须用 `pd.to_datetime(col)` 解析
+   - 不要依赖 `index_col=0` 或 `parse_dates=True` 的默认行为，应显式指定列名和格式
+3. **OLS 回归等数学计算优先使用 `numpy.linalg.lstsq`**，不要用 `bt.indicators.SumN` 拼近似公式"""
 
 code_gen_verify_agent = Agent(
     name="代码生成验证Agent",
@@ -975,12 +995,16 @@ def run_strategy_workflow_simple(input_path: str, data_files: list[str] = None) 
         shutil.copy2(input_path, dest)
         logger.info("源文件已复制到输入目录: %s", dest)
 
-    # ── 复制数据文件到输入目录 ──
+    # ── 复制数据文件到输出目录的 data/ 子目录 ──
+    # 注意：数据文件不要放到输入目录，因为输入目录会被 Agent 扫描解析论文，
+    # CSV/Excel 等数据文件无法被解析，会导致报错。
+    paper_data_dir = os.path.join(paper_output_dir, "data")
     data_files_info = []
     if data_files:
+        os.makedirs(paper_data_dir, exist_ok=True)
         for f in data_files:
             if os.path.isfile(f):
-                target = os.path.join(paper_input_dir, os.path.basename(f))
+                target = os.path.join(paper_data_dir, os.path.basename(f))
                 shutil.copy2(f, target)
                 data_files_info.append({"source": f, "target": target})
                 logger.info("数据文件已复制: %s -> %s", f, target)
@@ -991,14 +1015,14 @@ def run_strategy_workflow_simple(input_path: str, data_files: list[str] = None) 
     data_context = ""
     if data_files_info:
         lines = ["\n## 用户提供的数据文件（用于回测）"]
-        lines.append(f"数据文件已复制到输入目录: {paper_input_dir}/")
+        lines.append(f"数据文件已复制到输出目录: {paper_data_dir}/")
         for dfi in data_files_info:
             fname = os.path.basename(dfi["target"])
             lines.append(f"  - {fname} ({dfi['target']})")
         lines.append(f"\n回测时请优先使用这些本地数据文件，不要从网络重新下载。")
         data_context = "\n".join(lines)
 
-    prompt = f"请分析以下论文并生成可执行的策略代码。\n\n论文路径: {input_path}\n输入目录（数据文件所在）: {paper_input_dir}/\n输出目录（所有产物放这里）: {paper_output_dir}/\n{data_context}"
+    prompt = f"请分析以下论文并生成可执行的策略代码。\n\n论文路径: {input_path}\n输入目录: {paper_input_dir}/\n输出目录（所有产物放这里）: {paper_output_dir}/\n数据目录（回测数据文件所在）: {paper_data_dir}/\n{data_context}"
 
     print("\n" + "=" * 70)
     print(f"  X2Strategy 精简版工作流 (3步 HITL)")

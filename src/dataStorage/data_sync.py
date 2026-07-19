@@ -85,9 +85,16 @@ def sync_index_basic(db: SqliteHelper, client: TushareClient):
 # ============================================================
 
 def sync_index_daily(db: SqliteHelper, client: TushareClient,
-                     interval: float = 0.3):
+                     codes: list = None, interval: float = 0.3):
     """
-    从 index_basic 表读取所有指数代码，逐个增量同步日线行情到 index_daily 表
+    同步指数日线行情到 index_daily 表
+
+    参数:
+        db:       SqliteHelper 实例
+        client:   TushareClient 实例
+        codes:    指数代码列表，如 ['000001.SH', '399300.SZ']；
+                  为 None 时从 index_basic 表读取全部代码
+        interval: 请求间隔（秒），避免频率过高
     """
     table_name = "index_daily"
     print(f"\n{'='*50}")
@@ -96,19 +103,23 @@ def sync_index_daily(db: SqliteHelper, client: TushareClient,
 
     _ensure_table(db, table_name)
 
-    # 从 index_basic 表读取所有指数代码
-    try:
-        codes_df = db.query("SELECT ts_code FROM index_basic")
-    except Exception:
-        print("[跳过] index_basic 表不存在或为空，请先同步指数基本信息")
-        return
+    # 获取指数代码列表
+    if codes:
+        index_codes = codes
+        print(f"[参数] 指定 {len(index_codes)} 个指数代码")
+    else:
+        try:
+            codes_df = db.query("SELECT ts_code FROM index_basic")
+        except Exception:
+            print("[跳过] index_basic 表不存在或为空，请先同步指数基本信息")
+            return
 
-    if codes_df.empty:
-        print("[跳过] index_basic 表中无指数代码")
-        return
+        if codes_df.empty:
+            print("[跳过] index_basic 表中无指数代码")
+            return
 
-    index_codes = codes_df["ts_code"].dropna().tolist()
-    print(f"[读取] 从 index_basic 获取 {len(index_codes)} 个指数代码")
+        index_codes = codes_df["ts_code"].dropna().tolist()
+        print(f"[读取] 从 index_basic 获取 {len(index_codes)} 个指数代码")
 
     table_def = TABLE_DEFINITIONS[table_name]
     total_rows = 0

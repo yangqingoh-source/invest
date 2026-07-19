@@ -135,13 +135,37 @@ def backtest(df, vol_window=250, turnover_window=250,
 # 示例用法（需准备数据）
 # ============================================================
 if __name__ == '__main__':
-    # 假设已有数据DataFrame，需包含列：
-    #   trade_date, close, pct_change, turnover_rate_f
-    #
-    # 数据可通过 Tushare Pro 获取：
-    #   pro = ts.pro_api()
-    #   df = pro.index_dailybasic(ts_code='000001.SH', ...)
-    #
-    # result, m = backtest(df)
-    # print(m)
-    print('牛熊指标策略模块已加载。调用 backtest(df) 即可运行回测。')
+    import sys
+    import pandas as pd
+    # 添加项目 src 目录到路径
+    sys.path.insert(0, r'D:\code\invest\src')
+    from dataStorage.tushare_client import TushareClient
+    from config.common import CONFIG_PATH
+
+    # 1. 读取日线行情 CSV
+    df = pd.read_csv(r'D:\code\invest\data\指数日行情.csv')
+    df.rename(columns={'pct_chg': 'pct_change'}, inplace=True)
+
+    # 2. 从 Tushare 拉取换手率数据（index_dailybasic）
+    ts_code = df['ts_code'].iloc[0]  # '000300.SH'
+    start_date = df['trade_date'].min()
+    end_date = df['trade_date'].max()
+
+    client = TushareClient.from_yaml(CONFIG_PATH)
+    db_df = client.get_index_dailybasic(
+        ts_code=ts_code, start_date=start_date, end_date=end_date
+    )
+
+    if db_df is not None and not db_df.empty:
+        # 只需 turnover_rate_f 列，按 ts_code + trade_date 合并
+        db_df = db_df[['ts_code', 'trade_date', 'turnover_rate_f']]
+        df = df.merge(db_df, on=['ts_code', 'trade_date'], how='left')
+    else:
+        print('[警告] 未获取到 index_dailybasic 数据，回测可能因缺少 turnover_rate_f 失败')
+
+    # 3. 回测
+    result, m = backtest(df)
+    print('===== 回测绩效 =====')
+    for k, v in m.items():
+        print(f'  {k}: {v}')
+    print(f'\n数据行数: {len(result)}')

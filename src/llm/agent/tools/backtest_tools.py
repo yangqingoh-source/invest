@@ -84,12 +84,21 @@ def run_backtest(strategy_path: str, timeout: int = None) -> str:
     start_time = __import__("time").time()
 
     try:
+        # Windows 上默认编码为 GBK，但策略脚本输出 UTF-8 中文/emoji，
+        # 必须指定 encoding='utf-8' 避免 UnicodeDecodeError。
+        # 同时设置 PYTHONIOENCODING 确保子进程本身也输出 UTF-8。
+        env = os.environ.copy()
+        env.setdefault("PYTHONIOENCODING", "utf-8")
+
         result = subprocess.run(
             ["python", strategy_path],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",  # 遇到无法解码的字节用 � 替代，避免崩溃
             timeout=timeout,
             cwd=os.path.dirname(strategy_path),
+            env=env,
         )
 
         elapsed = __import__("time").time() - start_time
