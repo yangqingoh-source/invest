@@ -170,6 +170,168 @@ class DataReader:
         sql = "SELECT * FROM index_daily WHERE trade_date = ? ORDER BY ts_code"
         return self.query(sql, (trade_date,))
 
+    # ---- 黄金现货基础信息 ----
+
+    def get_sge_basic(self, ts_code: str = None) -> pd.DataFrame:
+        """
+        读取上海黄金交易所现货合约基础信息
+
+        参数:
+            ts_code: 合约代码筛选，如 'Au99.95'
+        """
+        sql = "SELECT * FROM sge_basic WHERE 1=1"
+        params = []
+
+        if ts_code:
+            sql += " AND ts_code = ?"
+            params.append(ts_code)
+
+        sql += " ORDER BY ts_code"
+        return self.query(sql, tuple(params) if params else None)
+
+    def get_sge_by_code(self, ts_code: str) -> dict:
+        """
+        按合约代码查询黄金现货基本信息
+
+        返回:
+            dict，若不存在返回 None
+        """
+        sql = "SELECT * FROM sge_basic WHERE ts_code = ?"
+        row = self._conn.execute(sql, (ts_code,)).fetchone()
+        return dict(row) if row else None
+
+    def get_all_sge_codes(self) -> list:
+        """获取所有黄金现货合约代码列表"""
+        sql = "SELECT ts_code FROM sge_basic ORDER BY ts_code"
+        return [row["ts_code"] for row in self._conn.execute(sql).fetchall()]
+
+    # ---- 现货黄金日行情 ----
+
+    def get_sge_daily(self,
+                      ts_code: str = None,
+                      start_date: str = None,
+                      end_date: str = None) -> pd.DataFrame:
+        """
+        读取上海黄金交易所现货合约日线行情
+
+        参数:
+            ts_code:    合约代码，如 'Au99.99'。为 None 则读取全部
+            start_date: 起始日期（YYYYMMDD）
+            end_date:   结束日期（YYYYMMDD）
+        """
+        sql = "SELECT * FROM sge_daily WHERE 1=1"
+        params = []
+
+        if ts_code:
+            sql += " AND ts_code = ?"
+            params.append(ts_code)
+        if start_date:
+            sql += " AND trade_date >= ?"
+            params.append(start_date)
+        if end_date:
+            sql += " AND trade_date <= ?"
+            params.append(end_date)
+
+        sql += " ORDER BY ts_code, trade_date"
+        return self.query(sql, tuple(params) if params else None)
+
+    def get_latest_sge_daily(self, ts_code: str, days: int = 30) -> pd.DataFrame:
+        """
+        获取指定黄金合约最近 N 个交易日的行情
+
+        参数:
+            ts_code: 合约代码
+            days:    最近交易天数
+        """
+        sql = (
+            "SELECT * FROM sge_daily WHERE ts_code = ? "
+            "ORDER BY trade_date DESC LIMIT ?"
+        )
+        return self.query(sql, (ts_code, days))
+
+    # ---- 外汇基础信息 ----
+
+    def get_fx_basic(self, ts_code: str = None, classify: str = None) -> pd.DataFrame:
+        """
+        读取外汇基础信息
+
+        参数:
+            ts_code:  外汇代码筛选，如 'USDCNH'
+            classify: 分类筛选
+        """
+        sql = "SELECT * FROM fx_basic WHERE 1=1"
+        params = []
+
+        if ts_code:
+            sql += " AND ts_code = ?"
+            params.append(ts_code)
+        if classify:
+            sql += " AND classify = ?"
+            params.append(classify)
+
+        sql += " ORDER BY ts_code"
+        return self.query(sql, tuple(params) if params else None)
+
+    def get_fx_by_code(self, ts_code: str) -> dict:
+        """
+        按外汇代码查询基本信息
+
+        返回:
+            dict，若不存在返回 None
+        """
+        sql = "SELECT * FROM fx_basic WHERE ts_code = ?"
+        row = self._conn.execute(sql, (ts_code,)).fetchone()
+        return dict(row) if row else None
+
+    def get_all_fx_codes(self) -> list:
+        """获取所有外汇代码列表"""
+        sql = "SELECT ts_code FROM fx_basic ORDER BY ts_code"
+        return [row["ts_code"] for row in self._conn.execute(sql).fetchall()]
+
+    # ---- 外汇日线行情 ----
+
+    def get_fx_daily(self,
+                     ts_code: str = None,
+                     start_date: str = None,
+                     end_date: str = None) -> pd.DataFrame:
+        """
+        读取外汇日线行情
+
+        参数:
+            ts_code:    外汇代码，如 'USDCNH.FXCM'。为 None 则读取全部
+            start_date: 起始日期（YYYYMMDD）
+            end_date:   结束日期（YYYYMMDD）
+        """
+        sql = "SELECT * FROM fx_daily WHERE 1=1"
+        params = []
+
+        if ts_code:
+            sql += " AND ts_code = ?"
+            params.append(ts_code)
+        if start_date:
+            sql += " AND trade_date >= ?"
+            params.append(start_date)
+        if end_date:
+            sql += " AND trade_date <= ?"
+            params.append(end_date)
+
+        sql += " ORDER BY ts_code, trade_date"
+        return self.query(sql, tuple(params) if params else None)
+
+    def get_latest_fx_daily(self, ts_code: str, days: int = 30) -> pd.DataFrame:
+        """
+        获取指定外汇最近 N 个交易日的行情
+
+        参数:
+            ts_code: 外汇代码
+            days:    最近交易天数
+        """
+        sql = (
+            "SELECT * FROM fx_daily WHERE ts_code = ? "
+            "ORDER BY trade_date DESC LIMIT ?"
+        )
+        return self.query(sql, (ts_code, days))
+
     # ---- 概要统计 ----
 
     def read_table(self, table_name: str, where: str = None,

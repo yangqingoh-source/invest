@@ -206,6 +206,329 @@ class TushareClient:
             df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
         return df
 
+    # ---- 国际指数日线行情 ----
+
+    def get_index_global(self,
+                         ts_code: str = None,
+                         start_date: str = None,
+                         end_date: str = None) -> pd.DataFrame:
+        """
+        下载国际主要指数日线行情
+
+        接口文档：https://tushare.pro/document/2?doc_id=211
+
+        参数:
+            ts_code:    指数代码，如 'SPX'、'IXIC'、'N225'
+            start_date: 起始日期 YYYYMMDD
+            end_date:   结束日期 YYYYMMDD
+
+        返回:
+            DataFrame，字段：ts_code, trade_date, open, close,
+            high, low, pre_close, change, pct_chg, swing, vol, amount
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+
+        df = self._pro.index_global(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
+        return df
+
+    # ---- 黄金现货基础信息 ----
+
+    def get_sge_basic(self, ts_code: str = None) -> pd.DataFrame:
+        """
+        下载上海黄金交易所现货合约基础信息
+
+        接口文档：https://tushare.pro/document/2?doc_id=284
+
+        参数:
+            ts_code: 合约代码（支持多个，逗号分隔），如 'Au99.95'，None 获取全部
+
+        返回:
+            DataFrame，字段：ts_code, ts_name, trade_type, t_unit, p_unit,
+            min_change, price_limit, min_vol, max_vol, trade_mode,
+            margin_rate, liq_rate, trade_time, list_date
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+
+        df = self._pro.sge_basic(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values("ts_code").reset_index(drop=True)
+        return df
+
+    # ---- 现货黄金日行情 ----
+
+    def get_sge_daily(self,
+                      ts_code: str = None,
+                      trade_date: str = None,
+                      start_date: str = None,
+                      end_date: str = None) -> pd.DataFrame:
+        """
+        下载上海黄金交易所现货合约日线行情
+
+        接口文档：https://tushare.pro/document/2?doc_id=285
+
+        参数:
+            ts_code:    合约代码，可通过 sge_basic 获得
+            trade_date: 交易日期 YYYYMMDD
+            start_date: 起始日期 YYYYMMDD
+            end_date:   结束日期 YYYYMMDD
+
+        返回:
+            DataFrame，字段：ts_code, trade_date, close, open, high, low,
+            price_avg, change, pct_change, vol, amount, oi, settle_vol, settle_dire
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if trade_date:
+            kwargs["trade_date"] = trade_date
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+
+        df = self._pro.sge_daily(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
+        return df
+
+    # ---- 外汇基础信息 ----
+
+    def get_fx_basic(self,
+                     ts_code: str = None,
+                     exchange: str = None,
+                     classify: str = None) -> pd.DataFrame:
+        """
+        下载外汇基础信息
+
+        接口文档：https://tushare.pro/document/2?doc_id=188
+
+        参数:
+            ts_code:  外汇代码，如 'USDCNH'，None 获取全部
+            exchange: 交易商
+            classify: 分类
+
+        返回:
+            DataFrame，字段：ts_code, name, classify, exchange,
+            min_unit, max_unit, pip, tradetime
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if exchange:
+            kwargs["exchange"] = exchange
+        if classify:
+            kwargs["classify"] = classify
+
+        df = self._pro.fx_obasic(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values("ts_code").reset_index(drop=True)
+        return df
+
+    # ---- 外汇日线行情 ----
+
+    def get_fx_daily(self,
+                     ts_code: str = None,
+                     trade_date: str = None,
+                     start_date: str = None,
+                     end_date: str = None,
+                     exchange: str = None) -> pd.DataFrame:
+        """
+        下载外汇日线行情
+
+        接口文档：https://tushare.pro/document/2?doc_id=179
+
+        参数:
+            ts_code:    外汇代码，如 'USDCNH.FXCM'，None 获取全部
+            trade_date: 交易日期 YYYYMMDD（GMT）
+            start_date: 起始日期 YYYYMMDD（GMT）
+            end_date:   结束日期 YYYYMMDD（GMT）
+            exchange:   交易商
+
+        返回:
+            DataFrame，字段：ts_code, trade_date, bid_open, bid_close,
+            bid_high, bid_low, ask_open, ask_close, ask_high, ask_low,
+            tick_qty, exchange
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if trade_date:
+            kwargs["trade_date"] = trade_date
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+        if exchange:
+            kwargs["exchange"] = exchange
+
+        df = self._pro.fx_daily(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
+        return df
+
+    # ---- 股票基础信息 ----
+
+    def get_stock_basic(self,
+                        ts_code: str = None,
+                        name: str = None,
+                        market: str = None,
+                        list_status: str = "L",
+                        exchange: str = "",
+                        is_hs: str = None) -> pd.DataFrame:
+        """
+        下载股票基础信息
+
+        接口文档：https://tushare.pro/document/2?doc_id=25
+
+        参数:
+            ts_code:     TS股票代码
+            name:        名称
+            market:      市场类别（主板/创业板/科创板/CDR/北交所）
+            list_status: 上市状态 L上市 D退市 P暂停上市 G未交易，默认L
+            exchange:    交易所 SSE上交所 SZSE深交所 BSE北交所
+            is_hs:       是否沪深港通标的，N否 H沪股通 S深股通
+
+        返回:
+            DataFrame，字段：ts_code, symbol, name, area, industry,
+            fullname, enname, cnspell, market, exchange, curr_type,
+            list_status, list_date, delist_date, is_hs, act_name, act_ent_type
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if name:
+            kwargs["name"] = name
+        if market:
+            kwargs["market"] = market
+        if list_status:
+            kwargs["list_status"] = list_status
+        if exchange:
+            kwargs["exchange"] = exchange
+        if is_hs:
+            kwargs["is_hs"] = is_hs
+
+        df = self._pro.stock_basic(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values("ts_code").reset_index(drop=True)
+        return df
+
+    # ---- 股票日线行情 ----
+
+    def get_stock_daily(self,
+                        ts_code: str = None,
+                        trade_date: str = None,
+                        start_date: str = None,
+                        end_date: str = None) -> pd.DataFrame:
+        """
+        下载A股日线行情（未复权）
+
+        接口文档：https://tushare.pro/document/2?doc_id=27
+
+        参数:
+            ts_code:    股票代码，如 '000001.SZ'
+            trade_date: 交易日期 YYYYMMDD
+            start_date: 起始日期 YYYYMMDD
+            end_date:   结束日期 YYYYMMDD
+
+        返回:
+            DataFrame，字段：ts_code, trade_date, open, high, low,
+            close, pre_close, change, pct_chg, vol, amount,
+            ah_vol, ah_amount
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if trade_date:
+            kwargs["trade_date"] = trade_date
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+
+        df = self._pro.daily(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
+        return df
+
+    # ---- 股票分钟行情 ----
+
+    def get_stk_mins(self,
+                     ts_code: str,
+                     freq: str = "5min",
+                     start_date: str = None,
+                     end_date: str = None) -> pd.DataFrame:
+        """
+        下载A股分钟行情数据
+
+        接口文档：https://tushare.pro/document/2?doc_id=370
+
+        参数:
+            ts_code:    股票代码，如 '600000.SH'（必填）
+            freq:       分钟频度（1min/5min/15min/30min/60min），默认5min
+            start_date: 开始日期 格式：'2023-08-25 09:00:00'
+            end_date:   结束时间 格式：'2023-08-25 19:00:00'
+
+        返回:
+            DataFrame，字段：ts_code, trade_time, open, close,
+            high, low, vol, amount
+        """
+        kwargs = {"ts_code": ts_code, "freq": freq}
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+
+        df = self._pro.stk_mins(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_time"]).reset_index(drop=True)
+        return df
+
+    # ---- 复权因子 ----
+
+    def get_adj_factor(self,
+                       ts_code: str = None,
+                       trade_date: str = None,
+                       start_date: str = None,
+                       end_date: str = None) -> pd.DataFrame:
+        """
+        下载股票复权因子
+
+        接口文档：https://tushare.pro/document/2?doc_id=28
+
+        参数:
+            ts_code:    股票代码，如 '000001.SZ'
+            trade_date: 交易日期 YYYYMMDD
+            start_date: 开始日期 YYYYMMDD
+            end_date:   结束日期 YYYYMMDD
+
+        返回:
+            DataFrame，字段：ts_code, trade_date, adj_factor
+        """
+        kwargs = {}
+        if ts_code:
+            kwargs["ts_code"] = ts_code
+        if trade_date:
+            kwargs["trade_date"] = trade_date
+        if start_date:
+            kwargs["start_date"] = start_date
+        if end_date:
+            kwargs["end_date"] = end_date
+
+        df = self._pro.adj_factor(**kwargs)
+        if df is not None and not df.empty:
+            df = df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
+        return df
+
     # ---- ETF基准指数列表 ----
 
     def get_etf_index(self,

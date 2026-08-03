@@ -85,6 +85,10 @@ def list_tables(db_path: str = None):
 if __name__ == "__main__":
     # 列出所有表
     list_tables()
-    etfBasicDF = load_table('etf_basic')
-    etfIndexDF = load_table('etf_index')
+    fxBasicDF = load_table('fx_basic')
+    fxDailyDF = load_table('fx_daily')
+
+    stockBasicDF = load_table('stock_basic')
+    
+
 
